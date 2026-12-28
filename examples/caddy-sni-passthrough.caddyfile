@@ -7,39 +7,33 @@
 # shipli.example.com = SHIPLI_HOST.
 # In Shipli set SHIPLI_TRUSTED_IPS to the IP of this Caddy.
 
-# Global options
+# Global options: layer4 runs on 443; Caddy's own HTTPS moves to 8443.
 {
-    # Enable layer4 module
-}
-
-# Port 443: SNI passthrough via layer4
-:443 {
     layer4 {
-        # Own domains: terminate TLS in Caddy (normal HTTP handling)
-        @own tls sni_regexp ^(.+\.)?example\.com$
-        route @own {
-            proxy {
-                upstream 127.0.0.1:8443
+        :443 {
+            # Own domains: pass through to Caddy's own HTTPS server
+            @own tls sni_regexp ^(.+\.)?example\.com$
+            route @own {
+                proxy 127.0.0.1:8443
             }
-        }
 
-        # Shipli host: pass through to Shipli
-        @shipli tls sni shipli.example.com
-        route @shipli {
-            proxy {
-                upstream 10.0.80.20:443
-                proxy_protocol v2
+            # Shipli host: pass through to Shipli
+            @shipli tls sni shipli.example.com
+            route @shipli {
+                proxy 10.0.80.20:443 {
+                    proxy_protocol v2
+                }
             }
-        }
 
-        # Everything else: pass through to Shipli
-        route {
-            proxy {
-                upstream 10.0.80.20:443
-                proxy_protocol v2
+            # Everything else: pass through to Shipli
+            route {
+                proxy 10.0.80.20:443 {
+                    proxy_protocol v2
+                }
             }
         }
     }
+    https_port 8443
 }
 
 # Port 80: HTTP routing
