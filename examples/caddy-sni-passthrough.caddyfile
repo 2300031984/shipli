@@ -48,7 +48,7 @@
     }
 
     # Own domains
-    @own host_regexp ^(.+\.)?example\.com$
+    @own host *.example.com example.com
     handle @own {
         # your existing backend here
         reverse_proxy 127.0.0.1:8080
